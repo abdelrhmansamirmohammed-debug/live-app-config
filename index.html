@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A22 LIVE - لوحة التحكم السحابية</title>
+    <style>
+        :root {
+            --bg-dark: #0d1117;
+            --card-bg: #161b22;
+            --border-color: #30363d;
+            --primary: #2ea043;
+            --primary-hover: #3fb950;
+            --accent: #58a6ff;
+            --danger: #f85149;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 650px;
+            padding: 30px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--accent);
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            background-color: #21262d;
+            color: var(--text-muted);
+        }
+
+        .status-connected {
+            background-color: rgba(46, 160, 67, 0.2);
+            color: var(--primary-hover);
+            border: 1px solid var(--primary);
+        }
+
+        .status-error {
+            background-color: rgba(248, 81, 73, 0.2);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="text"], input[type="password"], select {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-main);
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: var(--bg-dark);
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .checkbox-group input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-connect {
+            background-color: var(--accent);
+            color: #0d1117;
+        }
+
+        .btn-connect:hover {
+            opacity: 0.9;
+        }
+
+        .btn-save {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-save:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-box {
+            margin-top: 25px;
+            padding: 15px;
+            background-color: var(--bg-dark);
+            border-radius: 8px;
+            border: 1px dashed var(--border-color);
+        }
+
+        .preview-box h3 {
+            margin-top: 0;
+            font-size: 15px;
+            color: var(--text-muted);
+        }
+
+        .log-msg {
+            margin-top: 15px;
+            font-size: 14px;
+            text-align: center;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🎥 A22 LIVE Studio</h1>
+        <span id="connectionStatus" class="status-badge">غير متصل</span>
+    </div>
+
+    <!-- قسم إدخال التوكن بأمان دون حفظه في الكود -->
+    <div class="form-group">
+        <label for="apiToken">مفتاح GitHub API (Personal Access Token):</label>
+        <input type="password" id="apiToken" placeholder="الصق التوكن الجديد هنا (ghp_...)">
+    </div>
+
+    <div class="actions" style="margin-top: 0; margin-bottom: 20px;">
+        <button class="btn-connect" onclick="fetchConfigFromGitHub()">🔄 جلب الإعدادات من GitHub</button>
+    </div>
+
+    <hr style="border-color: var(--border-color); margin-bottom: 20px;">
+
+    <!-- إعدادات البث المباشر -->
+    <div class="form-group">
+        <label for="streamTitle">عنوان البث المباشر:</label>
+        <input type="text" id="streamTitle" placeholder="جاري الانتظار..." disabled>
+    </div>
+
+    <div class="row">
+        <div class="form-group">
+            <label for="streamQuality">جودة البث (Resolution):</label>
+            <select id="streamQuality" disabled>
+                <option value="1080p">1080p (Full HD)</option>
+                <option value="720p">720p (HD)</option>
+                <option value="480p">480p (SD)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="streamFps">معدل الإطارات (FPS):</label>
+            <select id="streamFps" disabled>
+                <option value="60">60 FPS</option>
+                <option value="30">30 FPS</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <div class="checkbox-group">
+            <input type="checkbox" id="chatEnabled" disabled>
+            <label for="chatEnabled" style="margin: 0; cursor: pointer;">تفعيل المحادثة المباشرة (Live Chat)</label>
+        </div>
+    </div>
+
+    <div class="actions">
+        <button id="saveBtn" class="btn-save" onclick="saveConfigToGitHub()" disabled>💾 حفظ التعديلات على GitHub</button>
+    </div>
+
+    <div id="logMessage" class="log-msg"></div>
+
+    <!-- معاينة حية لحالة البث -->
+    <div class="preview-box">
+        <h3>📡 المعاينة الحية للبيانات المخزنة على السحابة:</h3>
+        <p id="previewText" style="margin: 0; font-size: 14px; color: var(--accent);">اضغط على "جلب الإعدادات" لعرض البيانات الحالية...</p>
+    </div>
+</div>
+
+<script>
+    // إعدادات المستودع الخاص بك
+    const GITHUB_USER = "abdelrhmansamirmohammed-debug";
+    const REPO_NAME = "live-app-config";
+    const FILE_PATH = "config.json";
+    
+    // متغير لتخزين بصمة الملف (SHA) المطلوبة عند التحديث في GitHub API
+    let currentFileSha = null;
+
+    // دالة مساعدة لفك تشفير النصوص العربية من Base64
+    function decodeBase64Unicode(str) {
+        return decodeURIComponent(atob(str).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+    }
+
+    // دالة مساعدة لتشفير النصوص العربية إلى Base64
+    function encodeBase64Unicode(str) {
+        return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function(match, p1) {
+            return String.fromCharCode('0x' + p1);
+        }));
+    }
+
+    function showLog(message, color = "#c9d1d9") {
+        const logEl = document.getElementById("logMessage");
+        logEl.style.color = color;
+        logEl.innerText = message;
+    }
+
+    function toggleInputs(enable) {
+        document.getElementById("streamTitle").disabled = !enable;
+        document.getElementById("streamQuality").disabled = !enable;
+        document.getElementById("streamFps").disabled = !enable;
+        document.getElementById("chatEnabled").disabled = !enable;
+        document.getElementById("saveBtn").disabled = !enable;
+    }
+
+    // 1. دالة قراءة الإعدادات من GitHub API
+    async function fetchConfigFromGitHub() {
+        const token = document.getElementById("apiToken").value.trim();
+        const statusBadge = document.getElementById("connectionStatus");
+
+        if (!token) {
+            showLog("⚠️ من فضلك أدخل مفتاح الـ API أولاً!", "#f85149");
+            return;
+        }
+
+        // حفظ التوكن في ذاكرة المتصفح المؤقتة لتسهيل الاستخدام
+        localStorage.setItem("a22_github_token", token);
+        showLog("⏳ جاري الاتصال بـ GitHub وجلب الإعدادات...", "#58a6ff");
+
+        const url = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/${FILE_PATH}`;
+
+        try {
+            const response = await fetch(url, {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Accept": "application/vnd.github+json"
+                }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                currentFileSha = data.sha; // حفظ SHA للتعديل لاحقاً
+
+                // فك تشفير محتوى ملف config.json
+                const decodedContent = decodeBase64Unicode(data.content);
+                const config = JSON.parse(decodedContent);
+
+                // تعبئة الحقول في الصفحة
+                document.getElementById("streamTitle").value = config.stream_title || "";
+                document.getElementById("streamQuality").value = config.quality || "1080p";
+                document.getElementById("streamFps").value = config.fps || 60;
+                document.getElementById("chatEnabled").checked = Boolean(config.chat_enabled);
+
+                // تفعيل الحقول وتحديث الحالة
+                toggleInputs(true);
+                statusBadge.innerText = "متصل بـ GitHub ✅";
+                statusBadge.className = "status-badge status-connected";
+                showLog("✅ تم تحميل إعدادات البث بنجاح!", "#3fb950");
+
+                updatePreview(config);
+            } else {
+                const errData = await response.json();
+                statusBadge.innerText = "فشل الاتصال ❌";
+                statusBadge.className = "status-badge status-error";
+                showLog(`❌ خطأ (${response.status}): تأكد من صحة التوكن ووجود ملف config.json`, "#f85149");
+                console.error(errData);
+            }
+        } catch (error) {
+            statusBadge.innerText = "خطأ في الشبكة ❌";
+            statusBadge.className = "status-badge status-error";
+            showLog("❌ تعذر الاتصال بالإنترنت أو بخوادم GitHub.", "#f85149");
+            console.error(error);
+        }
+    }
+
+    // 2. دالة حفظ الإعدادات المعدلة إلى GitHub API
+    async function saveConfigToGitHub() {
+        const token = document.getElementById("apiToken").value.trim();
+        if (!token || !currentFileSha) {
+            showLog("⚠️ يجب جلب الإعدادات أولاً قبل الحفظ!", "#f85149");
+            return;
+        }
+
+        const saveBtn = document.getElementById("saveBtn");
+        saveBtn.disabled = true;
+        showLog("⏳ جاري رفع الإعدادات الجديدة إلى GitHub...", "#58a6ff");
+
+        // تجميع البيانات الجديدة من الواجهة
+        const updatedConfig = {
+            stream_title: document.getElementById("streamTitle").value,
+            quality: document.getElementById("streamQuality").value,
+            fps: parseInt(document.getElementById("streamFps").value),
+            chat_enabled: document.getElementById("chatEnabled").checked
+        };
+
+        const jsonString = JSON.stringify(updatedConfig, null, 2);
+        const encodedContent = encodeBase64Unicode(jsonString);
+
+        const url = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/${FILE_PATH}`;
+
+        try {
+            const response = await fetch(url, {
+                method: "PUT",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Accept": "application/vnd.github+json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    message: "تحديث إعدادات البث من لوحة تحكم A22 LIVE",
+                    content: encodedContent,
+                    sha: currentFileSha
+                })
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                // تحديث SHA الجديد للملف بعد التعديل
+                currentFileSha = result.content.sha;
+                showLog("🎉 تم حفظ الإعدادات وتحديثها على GitHub بنجاح!", "#3fb950");
+                updatePreview(updatedConfig);
+            } else {
+                showLog(`❌ فشل الحفظ (${response.status}): تأكد من أن التوكن يملك صلاحية repo`, "#f85149");
+            }
+        } catch (error) {
+            showLog("❌ حدث خطأ أثناء محاولة الحفظ.", "#f85149");
+            console.error(error);
+        } finally {
+            saveBtn.disabled = false;
+        }
+    }
+
+    function updatePreview(config) {
+        document.getElementById("previewText").innerText = 
+            `العنوان: "${config.stream_title}" | الجودة: ${config.quality} (${config.fps} FPS) | الشات: ${config.chat_enabled ? "مُفعّل" : "مُغلق"}`;
+    }
+
+    // استرجاع التوكن تلقائياً عند فتح الصفحة إذا كان محفوظاً في المتصفح
+    window.onload = function() {
+        const savedToken = localStorage.getItem("a22_github_token");
+        if (savedToken) {
+            document.getElementById("apiToken").value = savedToken;
+        }
+    };
+</script>
+
+</body>
+</html>
